@@ -1,0 +1,205 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+  firstName       String?
+  lastName        String?
+  role            Role              @default(MARKETER)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  socialAccounts  SocialAccount[]
+  campaigns       Campaign[]
+  scheduledPosts  ScheduledPost[]
+
+  @@map("users")
+}
+
+model SocialAccount {
+  id                String          @id @default(uuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform          Platform
+  accountId         String          // Platform-specific account ID
+  accountName       String          // Username or account name
+  accessToken       String          // Encrypted access token
+  refreshToken      String?         // Encrypted refresh token if applicable
+  tokenExpiry       DateTime?       // When the token expires
+  isActive          Boolean         @default(true)
+  lastSyncedAt      DateTime?       // Last time data was synced
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  posts             Post[]          // Posts made using this account
+  analyticsData     AnalyticsData[]
+  
+  @@unique([userId, platform, accountId])
+  @@map("social_accounts")
+}
+
+model Content {
+  id              String           @id @default(uuid())
+  title           String
+  description     String?
+  mediaUrls       String[]         // Array of media URLs (images, videos)
+  mediaType       MediaType        // Type of media (IMAGE, VIDEO, etc.)
+  hashtags        String?
+  metadata        Json?            // Additional metadata for the content
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  campaigns       Campaign[]       // Campaigns using this content
+  posts           Post[]           // Posts created from this content
+  adaptations     ContentAdaptation[]
+
+  @@map("contents")
+}
+
+model ContentAdaptation {
+  id              String           @id @default(uuid())
+  contentId       String
+  content         Content          @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  platform        Platform
+  mediaUrl        String           // Adapted media URL
+  width           Int?             // Width of the adapted media
+  height          Int?             // Height of the adapted media
+  format          String?          // Format of the adapted media
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([contentId, platform])
+  @@map("content_adaptations")
+}
+
+model Campaign {
+  id              String           @id @default(uuid())
+  name            String
+  description     String?
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentIds      String[]         // Array of content IDs
+  contents        Content[]
+  status          CampaignStatus   @default(DRAFT)
+  startDate       DateTime?
+  endDate         DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  scheduledPosts  ScheduledPost[]
+  posts           Post[]
+
+  @@map("campaigns")
+}
+
+model ScheduledPost {
+  id              String           @id @default(uuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaignId      String?
+  campaign        Campaign?        @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  contentId       String
+  scheduledTime   DateTime
+  platforms       Platform[]       // Array of platforms to post to
+  status          ScheduleStatus   @default(PENDING)
+  posts           Post[]           // Actual posts created from this schedule
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("scheduled_posts")
+}
+
+model Post {
+  id              String           @id @default(uuid())
+  platform        Platform
+  socialAccountId String
+  socialAccount   SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  contentId       String
+  content         Content          @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  campaignId      String?
+  campaign        Campaign?        @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  scheduledPostId String?
+  scheduledPost   ScheduledPost?   @relation(fields: [scheduledPostId], references: [id], onDelete: SetNull)
+  platformPostId  String?          // ID of the post on the platform
+  postUrl         String?          // URL to the post on the platform
+  status          PostStatus       @default(PENDING)
+  postedAt        DateTime?        // When the post was actually published
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  analyticsData   AnalyticsData[]
+
+  @@map("posts")
+}
+
+model AnalyticsData {
+  id              String           @id @default(uuid())
+  postId          String
+  post            Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  socialAccountId String
+  socialAccount   SocialAccount    @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  impressions     Int              @default(0)
+  likes           Int              @default(0)
+  comments        Int              @default(0)
+  shares          Int              @default(0)
+  clicks          Int              @default(0)
+  reach           Int              @default(0)
+  engagement      Float            @default(0)
+  ctr             Float            @default(0)
+  dataDate        DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([postId, dataDate])
+  @@map("analytics_data")
+}
+
+enum Role {
+  ADMIN
+  MARKETER
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+  LINKEDIN
+  WHATSAPP
+  YOUTUBE
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  CAROUSEL
+  TEXT
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum ScheduleStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum PostStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+  DELETED
+}

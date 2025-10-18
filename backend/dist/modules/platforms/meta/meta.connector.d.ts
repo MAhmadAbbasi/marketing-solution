@@ -1,0 +1,30 @@
+import { ConfigService } from '@nestjs/config';
+import { PlatformConnector, SocialAccountCredentials, ContentPostDto, PostResult, AnalyticsData } from '../platform.interfaces';
+export declare class MetaConnector implements PlatformConnector {
+    private readonly configService;
+    private readonly logger;
+    private readonly apiVersion;
+    private readonly baseUrl;
+    constructor(configService: ConfigService);
+    private get appId();
+    private get appSecret();
+    private get isDemoMode();
+    getAuthUrl(redirectUri: string): string;
+    handleAuthCallback(code: string, redirectUri: string): Promise<SocialAccountCredentials>;
+    refreshAccessToken(refreshToken: string): Promise<Partial<SocialAccountCredentials>>;
+    postContent(accountId: string, content: ContentPostDto): Promise<PostResult>;
+    getPostAnalytics(postId: string, metrics: string[]): Promise<AnalyticsData[]>;
+    getAccountAnalytics(accountId: string, startDate: Date, endDate: Date): Promise<AnalyticsData[]>;
+    private getAccountDetails;
+    private getPostDetails;
+    private postToFacebook;
+    private postToInstagram;
+    private postImageToInstagram;
+    private postVideoToInstagram;
+    private uploadVideoToFacebook;
+    private getFacebookPostAnalytics;
+    private getInstagramPostAnalytics;
+    private getFacebookPageAnalytics;
+    private getInstagramAccountAnalytics;
+    private isVideoUrl;
+}

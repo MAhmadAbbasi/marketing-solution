@@ -1,0 +1,1 @@
+{"ast":null,"code":"/**\n * Required for Angular\n */\nexport default {};","map":{"version":3,"names":[],"sources":["F:\\marketingsolution\\frontend\\src\\polyfills.ts"],"sourcesContent":["/**\r\n * Required for Angular\r\n */\r\nexport default {};"],"mappings":"AAAA;;;AAGA,eAAe,EAAE","ignoreList":[]},"metadata":{},"sourceType":"module","externalDependencies":[]}
